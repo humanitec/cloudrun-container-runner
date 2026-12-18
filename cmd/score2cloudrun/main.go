@@ -235,6 +235,14 @@ func create(ctx context.Context, in ResourceInputs, target google.Target, output
 
 // convert turns the workload into a Cloud Run service manifest, saving its secrets on the way.
 func convert(ctx context.Context, in ResourceInputs, serviceAccount string, serviceAnnotations map[string]string, secrets cloudrun.SecretSaver) (*runv1.Service, error) {
+	// The generator only supports direct secrets. The Operator sends references with the value too, so use the value.
+	for _, sub := range in.Substitutions {
+		if sub.Secret != nil && sub.Secret.Value != nil {
+			sub.Secret.Type = score.SecretTypeDirect
+			sub.Secret.Ref = ""
+		}
+	}
+
 	gen := cloudrun.NewGenerator(secrets)
 	manifests, err := gen.Generate(ctx, &in.Spec, in.Substitutions)
 	if err != nil {
