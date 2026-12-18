@@ -78,7 +78,7 @@ func TestConvert(t *testing.T) {
         }
 	  },
 	  "substitutions": {
-        "resources.db.password": {"secret": {"type": "direct", "value": "s3cr3t"}},
+        "resources.db.password": {"secret": {"type": "gcpsm", "ref": "projects/p/secrets/db-password/versions/1", "value": "s3cr3t"}},
         "resources.db.host": {"value": "db.example.com"},
         "resources.data": {
 	      "value": {
@@ -206,6 +206,25 @@ func TestConvert_Failures(t *testing.T) {
 			  "substitutions": {"resources.db.password": {"secret": {"type": "direct", "value": "s3cr3t"}}}
 			}`,
 			wantErrText: "resolving variable DB_PASSWORD in container main: saving secret to google secret manager",
+		},
+		{
+			name: "secret reference without a value",
+			inputsJSON: `{
+			  "id": "hello-world-dev",
+			  "spec": {
+			    "apiVersion": "score.dev/v1b1",
+			    "metadata": {"name": "hello-world"},
+			    "containers": {
+			      "main": {
+			        "image": "busybox:latest",
+			        "variables": {"DB_PASSWORD": "${resources.db.password}"}
+			      }
+			    },
+			    "resources": {"db": {"type": "postgres"}}
+			  },
+			  "substitutions": {"resources.db.password": {"secret": {"type": "gcpsm", "ref": "projects/p/secrets/db-password/versions/1"}}}
+			}`,
+			wantErrText: `unsupported secret type "gcpsm"`,
 		},
 		{
 			name: "the service has two ports",
